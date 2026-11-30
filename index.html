@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="referrer" content="no-referrer" />
+		<link rel="icon" href="data:," />
+		<!-- 首屏渲染完成前先隐藏页面，避免刷新时闪一下没有样式、模式还没恢复的页面 -->
+		<style>html{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light dark;background:#f6f7f9}@media (prefers-color-scheme:dark){html{--lightningcss-light: ;--lightningcss-dark:initial;background:#0d1117}}html:not(.ready) body{visibility:hidden}</style>
+		<script>
+			// 脚本出错时也不能让页面一直是空白：最多等 2 秒就显示
+			setTimeout(function () { document.documentElement.classList.add('ready'); }, 2000);
+		</script>
+		<noscript><style>html:not(.ready) body{visibility:visible}</style></noscript>
+		<title>代理配置生成器</title>
+		<script type="module" crossorigin src="./assets/index-Dyd9M2k7.js"></script>
+		<link rel="stylesheet" crossorigin href="./assets/index-DGgHPNSI.css">
+	</head>
+	<body>
+		<header class="top">
+			<h1>代理配置生成器</h1>
+			<p class="sub">粘贴订阅或节点链接，实时生成 mihomo / sing-box / Xray 推荐配置。解析和生成都在本机浏览器里完成。</p>
+		</header>
+
+		<main class="layout">
+			<section class="panel input-panel">
+				<nav class="mode-tabs" id="mode-tabs">
+					<button type="button" class="tab" data-mode="simple">简单模式</button>
+					<button type="button" class="tab" data-mode="custom">自定义模式</button>
+					<span class="spacer"></span>
+					<label class="inline remember" title="不勾选：刷新页面后输入还在，关闭标签页就清掉。勾选：关掉浏览器再打开也在。内容保存在本机浏览器里，包含节点密码和订阅地址">
+						<input type="checkbox" id="remember" /> 记住输入
+					</label>
+					<button type="button" class="link" id="clear-inputs" title="清空所有输入框和保存的输入">清除输入</button>
+				</nav>
+
+				<div id="simple-pane">
+					<h2>输入</h2>
+					<div class="fetch-row">
+						<input id="sub-url" type="url" placeholder="订阅地址（本机运行时可直接拉取）" autocomplete="off" spellcheck="false" />
+						<button id="fetch-btn" type="button">拉取</button>
+					</div>
+					<p id="fetch-status" class="hint"></p>
+					<textarea id="input" class="autogrow" rows="4" spellcheck="false" placeholder="每行一条节点链接（vless:// vmess:// trojan:// ss:// hysteria2:// tuic:// anytls:// http:// https:// socks5://），&#10;或 Base64 订阅、Clash YAML、sing-box JSON"></textarea>
+				</div>
+
+				<div id="custom-pane" hidden>
+					<div class="toolbar">
+						<select id="preset-select"></select>
+						<button id="preset-btn" type="button">套用预设</button>
+						<span class="spacer"></span>
+						<button id="import-btn" type="button">导入方案</button>
+						<button id="export-btn" type="button">导出方案</button>
+						<input id="import-file" type="file" accept=".json,application/json" hidden />
+					</div>
+					<p class="hint">方案只保存分组和规则，不保存节点内容。每个分组有自己的节点输入框。</p>
+
+					<h2>分组</h2>
+					<div id="groups" class="groups"></div>
+					<button id="add-group" type="button" class="link">+ 添加分组</button>
+
+					<h2>规则 <span class="muted">拖动调整顺序，从上往下匹配</span></h2>
+					<ol id="rules" class="rules"></ol>
+					<div class="rule-actions">
+						<button type="button" class="dashed" id="open-add-rule">+ 添加规则</button>
+						<button type="button" class="dashed" id="open-paste-rules">粘贴导入规则</button>
+					</div>
+
+					<div class="form-card" id="add-rule" hidden>
+						<div class="form-grid">
+							<label class="field">
+								<span>条件类型</span>
+								<select name="kind">
+									<option value="geosite">geosite</option>
+									<option value="geoip">geoip</option>
+									<option value="domainSuffix">域名后缀</option>
+									<option value="domain">完整域名</option>
+									<option value="domainKeyword">域名关键字</option>
+									<option value="ipCidr">IP / CIDR</option>
+									<option value="port">端口</option>
+									<option value="network">网络（tcp / udp）</option>
+								</select>
+							</label>
+							<label class="field">
+								<span>目标</span>
+								<select name="target" class="target-select"></select>
+							</label>
+							<label class="field wide">
+								<span>值 <em>多个值用逗号、空格或换行分隔，可直接粘贴列表</em></span>
+								<textarea name="value" rows="2" class="autogrow" spellcheck="false" placeholder="如 cn，或 13.64.0.0/11, 20.48.0.0/12"></textarea>
+							</label>
+						</div>
+						<div class="form-foot">
+							<label class="inline"><input name="not" type="checkbox" /> 取反（不满足条件时匹配）</label>
+							<span class="spacer"></span>
+							<button type="button" name="cancel" class="ghost">取消</button>
+							<button type="button" name="add" class="primary">添加</button>
+						</div>
+					</div>
+
+					<div class="form-card" id="paste-rules" hidden>
+						<label class="field wide">
+							<span>粘贴规则 <em>自动识别 mihomo / sing-box / Xray 写法，或纯 IP / 域名列表</em></span>
+							<textarea name="text" rows="4" class="autogrow" spellcheck="false" placeholder="mihomo：DOMAIN-SUFFIX,example.com,proxy（每行一条，可带 rules: 和 -）&#10;sing-box / Xray：规则数组或单条规则 JSON&#10;IP / 域名列表：&quot;13.64.0.0/11&quot;, &quot;20.48.0.0/12&quot;"></textarea>
+						</label>
+						<p class="hint" data-role="status"></p>
+						<ul class="msgs error" data-role="errors"></ul>
+						<div class="form-grid">
+							<label class="field" title="粘贴的只是 IP / 域名列表时，合成的那条规则走哪里">
+								<span>列表的目标</span>
+								<select name="list-target"></select>
+							</label>
+							<label class="field">
+								<span>插入到</span>
+								<select name="position">
+									<option value="before-cn">国内规则前</option>
+									<option value="top">最前面</option>
+									<option value="bottom">最后</option>
+								</select>
+							</label>
+						</div>
+						<div class="form-foot">
+							<span class="spacer"></span>
+							<button type="button" name="cancel" class="ghost">取消</button>
+							<button type="button" name="import" class="primary">导入</button>
+						</div>
+					</div>
+					<div class="final-row">
+						<label>兜底分组 <select id="final-select" class="group-select"></select></label>
+						<label>境外 DNS 经由 <select id="dnsvia-select" class="group-select"></select></label>
+					</div>
+				</div>
+
+				<h2>选项</h2>
+				<form id="options" class="options"></form>
+			</section>
+
+			<section class="panel output-panel">
+				<div class="summary">
+					<h2>节点 <span id="node-count" class="badge">0</span> <span id="format" class="muted"></span></h2>
+					<div class="table-wrap">
+						<table id="nodes">
+							<thead><tr><th>分组</th><th>名称</th><th>协议</th><th>服务器</th><th>端口</th><th>传输</th><th>安全</th></tr></thead>
+							<tbody></tbody>
+						</table>
+					</div>
+					<ul id="errors" class="msgs error"></ul>
+				</div>
+
+				<nav id="tabs" class="tabs"></nav>
+				<ul id="warnings" class="msgs warn"></ul>
+				<div class="code-bar">
+					<span id="filename" class="muted"></span>
+					<span class="spacer"></span>
+					<button id="copy-btn" type="button">复制</button>
+					<button id="download-btn" type="button">下载</button>
+				</div>
+				<pre id="output" class="code"></pre>
+			</section>
+		</main>
+
+	</body>
+</html>
